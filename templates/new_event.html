@@ -1,0 +1,56 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+<title>Sulkapallokerho</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<h1>Uusi ilmoitus</h1>
+
+<div class="messages">
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        {% if category == "error" %}
+            <p style="color: red;">{{ message }}</p>
+        {% endif %}
+    {% endfor %}
+{% endwith %}
+</div>
+
+<form action="/new_event" method="post" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p>Otsikko:</p>
+    <input type="text" name="title" maxlength="100" required
+           value="{{ form.get('title', '') }}">
+
+    <p>Tapahtumapaikka:</p>
+    <p>
+      <label><input type="radio" name="location" value="1" required
+             {% if form.get('location') == '1' %}checked{% endif %}> Kumpula Unisport</label>
+      <label><input type="radio" name="location" value="2"
+             {% if form.get('location') == '2' %}checked{% endif %}> Otaniemi Unisport</label>
+      <label><input type="radio" name="location" value="3"
+             {% if form.get('location') == '3' %}checked{% endif %}> Keskusta Unisport</label>
+    </p>
+
+    <p>Tapahtuman päivämäärä:</p>
+    <input type="date" name="event_date" required
+           value="{{ form.get('event_date', '') }}">
+
+    <p>Tapahtuman kellonaika:</p>
+    <input type="time" name="event_time" required
+           value="{{ form.get('event_time', '') }}">
+
+    <p>Lisätiedot:</p>
+    <textarea name="content" rows="5" maxlength="5000">{{ form.get('content', '') }}</textarea>
+
+    <p>Pelaajien enimmäismäärä (ilmoittaja mukaan lukien):</p>
+    <input type="number" name="max_players" min="2" max="20" required
+           value="{{ form.get('max_players', '') }}">
+
+    <p><input type="submit" value="Lähetä ilmoitus"></p>
+</form>
+
+<p class="back"><a href="/">Takaisin etusivulle</a></p>
+</body>
+</html>

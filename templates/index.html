@@ -6,7 +6,7 @@
 </head>
 
 <body>
-<h1> Kirjatuminen: </h1>
+<h1>Kirjautuminen:</h1>
 {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
         {% if category == "error" %}
@@ -17,6 +17,7 @@
     {% endfor %}
 {% endwith %}
   <form action="/login" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <p>
       Tunnus: <br />
       <input type="text" name="username" />
@@ -25,10 +26,12 @@
       Salasana: <br />
       <input type="password" name="password" />
     </p>
-    <input type="submit" value="Kirjaudu" /> 
+    <input type="submit" value="Kirjaudu" />
   </form>
-	<p>Eikö sinulla ole vielä tunnusta?</p>
-   	<a href="/register">Luo tunnus</a>
+  <p>Eikö sinulla ole vielä tunnusta?</p>
+  <a href="/register">Luo tunnus</a>
+  <hr />
+  <a href="/">Takaisin etusivulle</a>
 </body>
 
 </html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>{{ user["username"] }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+  <h1>Käyttäjä {{ user["username"] }}</h1>
+
+  <div class="card">
+    {% if user["role_name"] %}
+      <p>Taso: {{ user["role_name"] }}</p>
+    {% endif %}
+
+    <h2>Tilastoja</h2>
+    <ul>
+      <li>Julkaistuja ilmoituksia: {{ events|length }}</li>
+      <li>Tapahtumia, joihin ilmoittautunut: {{ enrollments|length }}</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Julkaistut ilmoitukset</h2>
+    {% if events %}
+      <ul>
+      {% for event in events %}
+        <li>
+          <a href="/event/{{ event['id'] }}">{{ event["title"] }}</a>
+          <span class="meta">
+            {{ event["event_date"] }} klo {{ event["event_time"] }},
+            {{ event["place"] or "Ei määritelty" }}
+            (ilmoittautuneita: {{ event["participant_count"] }})
+          </span>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p>Ei julkaistuja ilmoituksia.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Tapahtumat, joihin ilmoittautunut</h2>
+    {% if enrollments %}
+      <ul>
+      {% for event in enrollments %}
+        <li>
+          <a href="/event/{{ event['id'] }}">{{ event["title"] }}</a>
+          <span class="meta">
+            {{ event["event_date"] }} klo {{ event["event_time"] }},
+            {{ event["place"] or "Ei määritelty" }}
+            (julkaisija: {{ event["username"] }})
+          </span>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p>Ei ilmoittautumisia.</p>
+    {% endif %}
+  </div>
+
+  <p class="back"><a href="/">Takaisin etusivulle</a></p>
+</body>
+
+</html>

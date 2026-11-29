@@ -1,46 +1,39 @@
 <!DOCTYPE HTML>
 <html>
+<head>
+    <title>Muokkaa ilmoitusta</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
 <body>
 <h1>Muokkaa ilmoitusta</h1>
 
 <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <p>Otsikko:</p>
-    <input type="text" name="title"
-           value="{{ message['title'] }}">
+    <input type="text" name="title" value="{{ message['title'] }}" required>
 
     <p>Sisältö:</p>
     <textarea name="content">{{ message['content'] }}</textarea>
 
     <p>Paikka:</p>
-    <label>
-        <input type="radio" name="location" value="1"
-            {% if message["location"] == 1 %}checked{% endif %}>
-        Kumpula Unisport 
-    </label>
+    {% for loc in locations %}
+        <label>
+            <input type="radio" name="location" value="{{ loc['id'] }}"
+                {% if message['location'] == loc['id'] %}checked{% endif %}
+                required>
+            {{ loc['place'] }}
+        </label>
+    {% endfor %}
 
-    <label>
-        <input type="radio" name="location" value="2"
-            {% if message["location"] == 2 %}checked{% endif %}>
-        Otaniemi Unisport
-    </label>
- 
-    <label>
-        <input type="radio" name="location" value="3"
-            {% if message["location"] == 3 %}checked{% endif %}>
-        Keskusta Unisport
-    </label>
     <p>Päivämäärä:</p>
-    <input type="date" name="event_date"
-           value="{{ message['event_date'] }}">
+    <input type="date" name="event_date" value="{{ message['event_date'] }}" required>
 
     <p>Kellonaika:</p>
-    <input type="time" name="event_time"
-           value="{{ message['event_time'] }}">
+    <input type="time" name="event_time" value="{{ message['event_time'] }}" required>
 
-    <input type="submit" value="Tallenna">
+    <p><input type="submit" value="Tallenna"></p>
 </form>
-
 
 </body>
 </html>

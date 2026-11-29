@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Kirjautuminen</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<h1>Kirjautuminen:</h1>
+
+<div class="messages">
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        {% if category == "error" %}
+            <p style="color: red;">{{ message }}</p>
+        {% elif category == "success" %}
+            <p style="color: green;">{{ message }}</p>
+        {% endif %}
+    {% endfor %}
+{% endwith %}
+</div>
+
+<form action="/login" method="POST" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field">Tunnus:
+      <input type="text" name="username">
+    </label>
+    <label class="field">Salasana:
+      <input type="password" name="password">
+    </label>
+    <input type="submit" value="Kirjaudu">
+</form>
+
+<div class="card">
+    <p>Eikö sinulla ole vielä tunnusta?</p>
+    <a href="/register">Luo tunnus</a>
+</div>
+
+<p class="back"><a href="/">Takaisin etusivulle</a></p>
+</body>
+
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ event["title"] }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p style="color: red;">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <h1>{{ event["title"] }}</h1>
+
+    <p>{{ event["content"] }}</p>
+
+    <p>Julkaisija: <a href="/user/{{ event['username'] }}">{{ event["username"] }}</a>
+        {% if event["role_name"] %}({{ event["role_name"] }}){% endif %}
+    </p>
+
+    <p>Paikka: {{ event["place"] or "Ei määritelty" }}</p>
+
+    <p>Päivämäärä: {{ event["event_date"] }}</p>
+
+    <p>Kellonaika: {{ event["event_time"] }}</p>
+
+    <hr>
+    {% if session.get("username") == event["username"] %}
+
+        <a href="/edit_event/{{ event['id'] }}">Muokkaa ilmoitusta</a>
+
+        <form action="{{ url_for('delete_event', event_id=event['id']) }}"
+              method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Poista ilmoitus</button>
+        </form>
+
+        <hr>
+
+    {% endif %}
+
+    <h2>Ilmoittautuneet</h2>
+    <p>Maksimissaan voi olla: {{ event["max_players"] }} (ilmoittaja mukaan lukien)</p>
+
+    {% if participants %}
+        <ul>
+        {% for participant in participants %}
+            <li><a href="/user/{{ participant['username'] }}">{{ participant["username"] }}</a>
+                {% if participant["role_name"] %}({{ participant["role_name"] }}){% endif %}
+            </li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p>Ei vielä ilmoittautuneita.</p>
+    {% endif %}
+
+    {% set participant_count = participants|length %}
+    <p>Ilmoittautuneita yhteensä: {{ participant_count }}</p>
+
+    {% set is_enrolled = participants
+        | selectattr("username", "equalto", session.get("username"))
+        | list
+        | length > 0 %}
+
+    {% if session.get("username") == event["username"] %}
+
+        <p>Tämä on oma ilmoitus.</p>
+
+    {% elif is_enrolled %}
+
+        <form action="{{ url_for('unenroll', event_id=event['id']) }}"
+              method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Poistu</button>
+        </form>
+
+    {% elif event["max_players"] is not none
+        and participant_count >= (event["max_players"] - 1) %}
+
+        <p>Ilmoittautuminen täynnä</p>
+
+    {% else %}
+
+        <form action="{{ url_for('enroll', event_id=event['id']) }}"
+              method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Ilmoittaudu</button>
+        </form>
+
+    {% endif %}
+    <hr>
+    <a href="/">Takaisin etusivulle</a>
+</body>
+</html>

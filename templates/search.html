@@ -1,28 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hakutulokset</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
 {% if query %}
-    <hr />
-    <h2>Tulokset:</h2>
+    <h1>Tulokset päivälle {{ query }}:</h1>
 
-    <ul>
-    {% for result in results %}
-        <li>
+    {% if results %}
+        {% for result in results %}
+        <div class="card">
             <h3>
-                <a href="/message/{{ result[0] }}">
-                    {{ result[2] }}
+                <a href="/event/{{ result['id'] }}">
+                    {{ result['title'] }}
                 </a>
             </h3>
 
-            <p><strong>Julkaisija:</strong> {{ result[4] }}</p>
+            <p><strong>Julkaisija:</strong> {{ result['username'] }}</p>
 
-            <p><strong>Tapahtumapäivä:</strong> {{ result[6] }}</p>
+            <p><strong>Tapahtumapäivä:</strong> {{ result['event_date'] }}</p>
 
-            <p><strong>Kellonaika:</strong> {{ result[7] }}</p>
+            <p><strong>Kellonaika:</strong> {{ result['event_time'] }}</p>
 
-            <p><strong>Julkaistu:</strong> {{ result[3] }}</p>
-
-        </li>
-        <br />
-    {% endfor %}
-    </ul>
+            <p><strong>Julkaistu:</strong> {{ result['date'] }}</p>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="card">
+            <p>Ei ilmoituksia valitulle päivälle.</p>
+        </div>
+    {% endif %}
 {% endif %}
 
-<a href="/">Takaisin etusivulle</a>
+<p class="back"><a href="/">Takaisin etusivulle</a></p>
+</body>
+</html>
