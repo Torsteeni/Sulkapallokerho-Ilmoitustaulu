@@ -1,17 +1,26 @@
-"""Sulkapallokerhon ilmoitustaulu"""
 import math
 import secrets
 import sqlite3
-from flask import Flask, abort
-from flask import redirect, render_template, request, session, flash
 from functools import wraps
 from hmac import compare_digest
-from werkzeug.security import check_password_hash, generate_password_hash
+
+from flask import (Flask, abort, flash, redirect, render_template, request,
+                   session)
+
+import classes
 import config
-import SQL_searches
-import validation
+import events
+import participants
+import users
 
 PAGE_SIZE = 10
+
+ERROR_MESSAGES = {
+    400: "Virheellinen pyyntö.",
+    403: "Sinulla ei ole oikeutta tähän toimintoon.",
+    404: "Sivua tai ilmoitusta ei löytynyt.",
+    405: "Tätä toimintoa ei voi tehdä tällä tavalla.",
+}
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
@@ -21,20 +30,26 @@ app.config.update(
 )
 
 
-# ---------- CSRF-suojaus ----------
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect("/login")
+        return f(*args, **kwargs)
+    return decorated_function
+
 
 def get_csrf_token():
-    """Palauttaa istunnon CSRF-tunnisteen (luo sen tarvittaessa)."""
     if "csrf_token" not in session:
         session["csrf_token"] = secrets.token_hex(32)
     return session["csrf_token"]
+
 
 app.jinja_env.globals["csrf_token"] = get_csrf_token
 
 
 @app.before_request
 def check_csrf():
-    """Hylkää jokainen POST-pyyntö, jolta puuttuu oikea CSRF-tunniste."""
     if request.method == "POST":
         expected = session.get("csrf_token", "")
         given = request.form.get("csrf_token", "")
@@ -45,7 +60,6 @@ def check_csrf():
 
 @app.after_request
 def add_security_headers(response):
-    """Lisäsuojaukset XSS:ää ja leikkiä vastaan."""
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; style-src 'self' 'unsafe-inline'; "
         "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -54,39 +68,44 @@ def add_security_headers(response):
     return response
 
 
-def login_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if "username" not in session:
-            return redirect("/login")
-        return f(*args, **kwargs)
-    return decorated_function
+@app.errorhandler(400)
+@app.errorhandler(403)
+@app.errorhandler(404)
+@app.errorhandler(405)
+def show_error(error):
+    message = ERROR_MESSAGES[error.code]
+    if error.code == 403 and error.description != type(error).description:
+        message = error.description
+    return render_template("error.html", code=error.code,
+                           message=message), error.code
+
+
+def parse_classes(all_classes):
+    selected = []
+    for entry in request.form.getlist("classes"):
+        class_title, separator, class_value = entry.partition(":")
+        if not separator or class_value not in all_classes.get(class_title, []):
+            abort(403)
+        if (class_title, class_value) not in selected:
+            selected.append((class_title, class_value))
+    return selected
+
+
+def class_keys(selected_classes):
+    return {f"{title}:{value}" for title, value in selected_classes}
 
 
 @app.route("/")
 def index():
-    """Näyttää sovelluksen etusivun"""
-    SQL_searches.add_visit()
-    visits = SQL_searches.count_visits()
-
-    count = SQL_searches.count_events()
+    count = events.count_events()
     page_count = max(1, math.ceil(count / PAGE_SIZE))
     page = request.args.get("page", 1, type=int)
     page = min(max(page, 1), page_count)
-    events = SQL_searches.get_events(page, PAGE_SIZE)
-    participants = set()
-
-    if "username" in session:
-        user_id = SQL_searches.get_user_id(session["username"])
-        if user_id:
-            participants = SQL_searches.get_user_event_ids(user_id)
 
     return render_template(
         "mainpage.html",
         count=count,
-        visits=visits,
-        events=events,
-        participants=participants,
+        events=events.get_events(page, PAGE_SIZE),
         page=page,
         page_count=page_count
     )
@@ -95,163 +114,197 @@ def index():
 @app.route("/new_event", methods=["GET", "POST"])
 @login_required
 def new_event():
-    """Luo uuden ilmoituksen"""
-    if request.method == "POST":
-        values, errors = validation.validate_event(
-            request.form, check_past=True, need_max_players=True)
-        if errors:
-            for error in errors:
-                flash(error, "error")
-            return render_template("new_event.html", form=request.form)
+    locations = events.get_locations()
+    all_classes = classes.get_all_classes()
 
-        user_id = SQL_searches.get_user_id(session["username"])
-        if not user_id:
-            return redirect("/login")
+    if request.method == "GET":
+        return render_template("new_event.html", locations=locations,
+                               all_classes=all_classes, filled={},
+                               selected=set())
 
-        SQL_searches.create_event(
-            values["content"], user_id, values["title"], values["location"],
-            values["event_date"], values["event_time"], values["max_players"])
-        return redirect("/")
+    selected_classes = parse_classes(all_classes)
+    values, errors = events.validate_event(
+        request.form, locations, all_classes, selected_classes,
+        check_past=True, need_max_players=True)
 
-    return render_template("new_event.html", form={})
+    if errors:
+        for error in errors:
+            flash(error, "error")
+        return render_template("new_event.html", locations=locations,
+                               all_classes=all_classes, filled=request.form,
+                               selected=class_keys(selected_classes))
+
+    events.add_event(
+        values["title"], values["content"], values["location"],
+        values["event_date"], values["event_time"], values["max_players"],
+        session["user_id"], selected_classes)
+    return redirect("/")
+
+
+@app.route("/event/<int:event_id>")
+@login_required
+def show_event(event_id):
+    event = events.get_event(event_id)
+    if not event:
+        abort(404)
+
+    return render_template(
+        "event.html",
+        event=event,
+        event_classes=events.get_classes(event_id),
+        participants=participants.get_participants(event_id)
+    )
+
+
+@app.route("/edit_event/<int:event_id>", methods=["GET", "POST"])
+@login_required
+def edit_event(event_id):
+    event = events.get_event(event_id)
+    if not event:
+        abort(404)
+    if event["user_id"] != session["user_id"]:
+        abort(403)
+
+    locations = events.get_locations()
+    all_classes = classes.get_all_classes()
+
+    if request.method == "GET":
+        selected = {f"{title}:{value}"
+                    for title, values in events.get_classes(event_id).items()
+                    for value in values}
+        return render_template("edit_event.html", event=event,
+                               locations=locations, all_classes=all_classes,
+                               filled=dict(event), selected=selected)
+
+    selected_classes = parse_classes(all_classes)
+    values, errors = events.validate_event(
+        request.form, locations, all_classes, selected_classes)
+
+    if errors:
+        for error in errors:
+            flash(error, "error")
+        return render_template("edit_event.html", event=event,
+                               locations=locations, all_classes=all_classes,
+                               filled=request.form,
+                               selected=class_keys(selected_classes))
+
+    events.update_event(
+        event_id, values["title"], values["content"], values["location"],
+        values["event_date"], values["event_time"], selected_classes)
+    return redirect(f"/event/{event_id}")
+
+
+@app.route("/delete_event/<int:event_id>", methods=["POST"])
+@login_required
+def delete_event(event_id):
+    event = events.get_event(event_id)
+    if not event:
+        abort(404)
+    if event["user_id"] != session["user_id"]:
+        abort(403)
+
+    events.remove_event(event_id)
+    return redirect("/")
 
 
 @app.route("/enroll/<int:event_id>", methods=["POST"])
 @login_required
 def enroll(event_id):
-    """Ilmoittaa käyttäjän tapahtumaan"""
-    user_id = SQL_searches.get_user_id(session["username"])
-    if not user_id:
-        return redirect("/")
+    event = events.get_event(event_id)
+    if not event:
+        abort(404)
 
-    event = SQL_searches.get_event_basic(event_id)
-    if not event:                    
-        return redirect("/")
-
+    user_id = session["user_id"]
     if event["user_id"] == user_id:
-        flash("Et voi ilmoittautua omaan ilmoitukseesi!")
+        flash("Et voi ilmoittautua omaan ilmoitukseesi!", "error")
         return redirect(f"/event/{event_id}")
 
-    if SQL_searches.is_enrolled(user_id, event_id):
+    if participants.is_enrolled(user_id, event_id):
         return redirect(f"/event/{event_id}")
 
     max_players = event["max_players"]
-    count = SQL_searches.count_participants(event_id)
-
-    if max_players is not None and count >= max_players - 1:
-        flash("Tapahtuman ilmoittautumismäärä on täynnä!")
+    if (max_players is not None
+            and participants.count_participants(event_id) >= max_players - 1):
+        flash("Tapahtuman ilmoittautumismäärä on täynnä!", "error")
         return redirect(f"/event/{event_id}")
 
-    SQL_searches.add_participant(user_id, event_id)
+    comment, errors = participants.validate_comment(request.form)
+    if errors:
+        for error in errors:
+            flash(error, "error")
+        return redirect(f"/event/{event_id}")
+
+    participants.add_participant(user_id, event_id, comment)
     return redirect(f"/event/{event_id}")
 
 
 @app.route("/unenroll/<int:event_id>", methods=["POST"])
 @login_required
 def unenroll(event_id):
-    """Poistaa käyttäjän ilmoittautumisen ilmoituksesta."""
-    user_id = SQL_searches.get_user_id(session["username"])
-    if not user_id:
-        abort(403)
-
-    SQL_searches.remove_participant(user_id, event_id)
+    participants.remove_participant(session["user_id"], event_id)
     return redirect(f"/event/{event_id}")
 
 
 @app.route("/search")
 def search():
-    """Hakee ilmoituksia päivämäärän perusteella"""
     query = request.args.get("query", "")
-    if query and not validation.valid_date(query):
+    if query and not events.valid_date(query):
         abort(400)
-    results = SQL_searches.search(query) if query else []
+
+    results = events.search(query) if query else []
     return render_template("search.html", query=query, results=results)
-
-
-@app.route("/event/<int:event_id>")
-@login_required
-def show_event(event_id):
-    """Avaa ilmoituksen sivun"""
-    event = SQL_searches.get_events_page(event_id)   
-    if not event:
-        return "Ilmoitusta ei löydy", 404
-
-    participants = SQL_searches.get_participants(event_id)
-    return render_template("event.html", event=event, participants=participants)
-
-
-@app.route("/delete_event/<int:event_id>", methods=["POST"])
-@login_required
-def delete_event(event_id):
-    """Poistaa ilmoituksen"""
-    user_id = SQL_searches.get_user_id(session["username"])
-    if not SQL_searches.get_own_event(event_id, user_id):
-        abort(403)
-    SQL_searches.delete_event(event_id)
-    return redirect("/")
-
-
-@app.route("/edit_event/<int:event_id>", methods=["GET", "POST"])
-@login_required
-def edit_event(event_id):
-    """Käyttäjä voi muokata omaa ilmoitustaan."""
-    user_id = SQL_searches.get_user_id(session["username"])
-    if not user_id:
-        return redirect("/")
-
-    event = SQL_searches.get_own_event(event_id, user_id)
-    if not event:
-        return "Ilmoitusta ei löydy tai sinulla ei ole oikeutta muokata sitä", 404
-
-    if request.method == "POST":
-        values, errors = validation.validate_event(request.form)
-        if errors:
-            for error in errors:
-                flash(error, "error")
-            event = dict(event)
-            event.update({k: v for k, v in values.items() if v is not None})
-            return render_template("edit_event.html", event=event)
-
-        SQL_searches.update_event(
-            event_id, user_id,
-            values["title"], values["content"], values["location"],
-            values["event_date"], values["event_time"],
-        )
-        return redirect(f"/event/{event_id}")
-
-    participants = SQL_searches.get_participants(event_id)
-    return render_template("edit_event.html",
-                           event=event, participants=participants)
 
 
 @app.route("/user/<username>")
 @login_required
 def show_user(username):
-    """Näyttää käyttäjän sivun: tilastot, omat ilmoitukset ja ilmoittautumiset"""
-    user = SQL_searches.get_user(username)
+    user = users.get_user_by_username(username)
     if not user:
         abort(404)
 
-    events = SQL_searches.get_user_events(user["id"])
-    enrollments = SQL_searches.get_user_enrollments(user["id"])
-    return render_template("user.html", user=user,
-                           events=events, enrollments=enrollments)
+    return render_template(
+        "user.html",
+        user=user,
+        events=events.get_user_events(user["id"]),
+        enrollments=participants.get_user_enrollments(user["id"])
+    )
+
+
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    user = users.get_user(session["user_id"])
+    if not user:
+        abort(404)
+    roles = users.get_roles()
+
+    if request.method == "GET":
+        return render_template("profile.html", user=user, roles=roles,
+                               filled={"role": user["role"]})
+
+    role, errors = users.validate_role(request.form, roles)
+    if errors:
+        for error in errors:
+            flash(error, "error")
+        return render_template("profile.html", user=user, roles=roles,
+                               filled=request.form)
+
+    users.update_role(user["id"], role)
+    flash("Taso päivitetty.", "success")
+    return redirect(f"/user/{user['username']}")
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    """Käyttäjä kirjautuu sovellukseen"""
     if request.method == "GET":
         return render_template("login.html")
 
-    username = request.form["username"]
-    password = request.form["password"]
-
-    password_hash = SQL_searches.get_password_hash(username)
-
-    if password_hash and check_password_hash(password_hash, password):
-        session.clear()              # uusi istunto ja uusi CSRF-tunniste
-        session["username"] = username
+    user = users.check_login(request.form.get("username", ""),
+                             request.form.get("password", ""))
+    if user:
+        session.clear()
+        session["user_id"] = user["id"]
+        session["username"] = user["username"]
         return redirect("/")
 
     flash("Väärä käyttäjätunnus tai salasana!", "error")
@@ -260,37 +313,34 @@ def login():
 
 @app.route("/logout", methods=["POST"])
 def logout():
-    """Käyttäjä kirjautuu ulos sovelluksesta"""
+    session.pop("user_id", None)
     session.pop("username", None)
     return redirect("/")
 
 
-@app.route("/register", methods=["GET"])
+@app.route("/register")
 def register():
-    """Rekisteröitymissivu"""
-    return render_template("register.html")
+    return render_template("register.html", roles=users.get_roles(),
+                           filled={})
 
 
-@app.route("/create", methods=["GET", "POST"])
+@app.route("/create", methods=["POST"])
 def create():
-    """Käyttäjä luo uudet tunnukset"""
-    if request.method == "GET":
-        return render_template("register.html")
+    roles = users.get_roles()
+    values, errors = users.validate_registration(request.form, roles)
 
-    values, errors = validation.validate_registration(request.form)
+    if not errors:
+        try:
+            users.create_user(values["username"], values["password"],
+                              values["role"])
+        except sqlite3.IntegrityError:
+            errors.append("Käyttäjätunnus on jo käytössä!")
+
     if errors:
         for error in errors:
             flash(error, "error")
-        return redirect("/create")
-
-    password_hash = generate_password_hash(values["password"])
-
-    try:
-        SQL_searches.create_user(values["username"], password_hash,
-                                 values["role"])
-    except sqlite3.IntegrityError:
-        flash("Käyttäjätunnus on jo käytössä!", "error")
-        return redirect("/create")
+        return render_template("register.html", roles=roles,
+                               filled=request.form)
 
     flash("Tunnus luotu onnistuneesti!", "success")
     return redirect("/login")

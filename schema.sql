@@ -27,16 +27,27 @@ CREATE TABLE events (
     max_players INTEGER
 );
 
+CREATE TABLE classes (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    value TEXT NOT NULL,
+    UNIQUE (title, value)
+);
+
+CREATE TABLE event_classes (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES events ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    value TEXT NOT NULL,
+    UNIQUE (event_id, title, value)
+);
+
 CREATE TABLE participants (
     id INTEGER PRIMARY KEY,
     event_id INTEGER REFERENCES events,
     user_id INTEGER REFERENCES users,
+    comment TEXT,
     UNIQUE (user_id, event_id)
-);
-
-CREATE TABLE visits (
-    id INTEGER PRIMARY KEY,
-    visited_at TEXT
 );
 
 INSERT INTO roles (status) VALUES
@@ -48,3 +59,13 @@ INSERT INTO locations (place) VALUES
     ('Kumpula Unisport'),
     ('Otaniemi Unisport'),
     ('Keskusta Unisport');
+
+INSERT INTO classes (title, value) VALUES
+    ('Taitotaso', 'Aloittelija'),
+    ('Taitotaso', 'Keskitaso'),
+    ('Taitotaso', 'Edistynyt'),
+    ('Pelimuoto', 'Kaksinpeli'),
+    ('Pelimuoto', 'Nelinpeli'),
+    ('Pelimuoto', 'Sekanelinpeli'),
+    ('Pelimuoto', 'Harjoitukset'),
+    ('Pelimuoto', 'Turnaus');
