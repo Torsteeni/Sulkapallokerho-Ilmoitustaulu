@@ -61,5 +61,6 @@ def get_user_enrollments(user_id):
 def validate_comment(form):
     comment = form.get("comment", "").strip()
     if len(comment) > COMMENT_MAX:
-        return comment, [f"Kommentti saa olla enintään {COMMENT_MAX} merkkiä."]
+        message = f"Kommentti saa olla enintään {COMMENT_MAX} merkkiä."
+        return comment, [message]
     return comment, []

@@ -43,6 +43,9 @@ def create_user(username, password, role):
 
 
 def check_login(username, password):
+    if len(username) > USERNAME_MAX or len(password) > PASSWORD_MAX:
+        return None
+
     result = db.query(
         "SELECT id, username, password_hash FROM users WHERE username = ?",
         [username]

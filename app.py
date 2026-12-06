@@ -84,7 +84,8 @@ def parse_classes(all_classes):
     selected = []
     for entry in request.form.getlist("classes"):
         class_title, separator, class_value = entry.partition(":")
-        if not separator or class_value not in all_classes.get(class_title, []):
+        allowed_values = all_classes.get(class_title, [])
+        if not separator or class_value not in allowed_values:
             abort(403)
         if (class_title, class_value) not in selected:
             selected.append((class_title, class_value))
@@ -124,8 +125,7 @@ def new_event():
 
     selected_classes = parse_classes(all_classes)
     values, errors = events.validate_event(
-        request.form, locations, all_classes, selected_classes,
-        check_past=True, need_max_players=True)
+        request.form, locations, all_classes, selected_classes, is_new=True)
 
     if errors:
         for error in errors:
@@ -134,10 +134,7 @@ def new_event():
                                all_classes=all_classes, filled=request.form,
                                selected=class_keys(selected_classes))
 
-    events.add_event(
-        values["title"], values["content"], values["location"],
-        values["event_date"], values["event_time"], values["max_players"],
-        session["user_id"], selected_classes)
+    events.add_event(values, session["user_id"], selected_classes)
     return redirect("/")
 
 
@@ -188,9 +185,7 @@ def edit_event(event_id):
                                filled=request.form,
                                selected=class_keys(selected_classes))
 
-    events.update_event(
-        event_id, values["title"], values["content"], values["location"],
-        values["event_date"], values["event_time"], selected_classes)
+    events.update_event(event_id, values, selected_classes)
     return redirect(f"/event/{event_id}")
 
 
@@ -223,8 +218,8 @@ def enroll(event_id):
         return redirect(f"/event/{event_id}")
 
     max_players = event["max_players"]
-    if (max_players is not None
-            and participants.count_participants(event_id) >= max_players - 1):
+    enrolled_count = participants.count_participants(event_id)
+    if max_players is not None and enrolled_count >= max_players - 1:
         flash("Tapahtuman ilmoittautumismäärä on täynnä!", "error")
         return redirect(f"/event/{event_id}")
 

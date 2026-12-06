@@ -50,50 +50,49 @@ def get_event(event_id):
 
 
 def get_classes(event_id):
-    rows = db.query(
-        "SELECT title, value FROM event_classes WHERE event_id = ? ORDER BY id",
-        [event_id]
-    )
+    sql = """
+        SELECT title, value
+        FROM event_classes
+        WHERE event_id = ?
+        ORDER BY id
+    """
     event_classes = {}
-    for row in rows:
+    for row in db.query(sql, [event_id]):
         event_classes.setdefault(row["title"], []).append(row["value"])
     return event_classes
 
 
-def add_event(title, content, location, event_date, event_time,
-              max_players, user_id, selected_classes):
+def insert_classes(event_id, selected_classes):
+    sql = "INSERT INTO event_classes (event_id, title, value) VALUES (?, ?, ?)"
+    for class_title, class_value in selected_classes:
+        db.execute(sql, [event_id, class_title, class_value])
+
+
+def add_event(values, user_id, selected_classes):
     sql = """
         INSERT INTO events (content, date, user_id, title, location,
                             event_date, event_time, max_players)
         VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?)
     """
-    db.execute(sql, [content, user_id, title, location,
-                     event_date, event_time, max_players])
+    db.execute(sql, [values["content"], user_id, values["title"],
+                     values["location"], values["event_date"],
+                     values["event_time"], values["max_players"]])
     event_id = db.last_insert_id()
-    for class_title, class_value in selected_classes:
-        db.execute(
-            "INSERT INTO event_classes (event_id, title, value) VALUES (?, ?, ?)",
-            [event_id, class_title, class_value]
-        )
+    insert_classes(event_id, selected_classes)
     return event_id
 
 
-def update_event(event_id, title, content, location, event_date, event_time,
-                 selected_classes):
+def update_event(event_id, values, selected_classes):
     sql = """
         UPDATE events
         SET title = ?, content = ?, location = ?,
             event_date = ?, event_time = ?
         WHERE id = ?
     """
-    db.execute(sql, [title, content, location, event_date, event_time,
-                     event_id])
+    db.execute(sql, [values["title"], values["content"], values["location"],
+                     values["event_date"], values["event_time"], event_id])
     db.execute("DELETE FROM event_classes WHERE event_id = ?", [event_id])
-    for class_title, class_value in selected_classes:
-        db.execute(
-            "INSERT INTO event_classes (event_id, title, value) VALUES (?, ?, ?)",
-            [event_id, class_title, class_value]
-        )
+    insert_classes(event_id, selected_classes)
 
 
 def remove_event(event_id):
@@ -143,31 +142,16 @@ def valid_time(value):
     return parsed if parsed.strftime("%H:%M") == value else None
 
 
-def validate_event(form, locations, all_classes, selected_classes,
-                   check_past=False, need_max_players=False):
+def validate_classes(all_classes, selected_classes):
     errors = []
-    title = form.get("title", "").strip()
-    content = form.get("content", "").strip()
-    location = to_int(form.get("location"))
-    event_date = form.get("event_date", "")
-    event_time = form.get("event_time", "")
-
-    if not title:
-        errors.append("Otsikko puuttuu.")
-    elif len(title) > TITLE_MAX:
-        errors.append(f"Otsikko saa olla enintään {TITLE_MAX} merkkiä.")
-
-    if len(content) > CONTENT_MAX:
-        errors.append(f"Lisätiedot saavat olla enintään {CONTENT_MAX} merkkiä.")
-
-    if location not in {loc["id"] for loc in locations}:
-        errors.append("Valitse tapahtumapaikka.")
-        location = None
-
     for class_title in all_classes:
-        if not any(t == class_title for t, _ in selected_classes):
+        if not any(title == class_title for title, _ in selected_classes):
             errors.append(f"Valitse vähintään yksi vaihtoehto: {class_title}.")
+    return errors
 
+
+def validate_date_and_time(event_date, event_time, check_past):
+    errors = []
     parsed_date = valid_date(event_date)
     if not parsed_date:
         errors.append("Päivämäärä on virheellinen.")
@@ -176,13 +160,40 @@ def validate_event(form, locations, all_classes, selected_classes,
 
     if not valid_time(event_time):
         errors.append("Kellonaika on virheellinen.")
+    return errors
+
+
+def validate_event(form, locations, all_classes, selected_classes,
+                   is_new=False):
+    errors = []
+    title = form.get("title", "").strip()
+    content = form.get("content", "").strip()
+    location = to_int(form.get("location"))
+
+    if not title:
+        errors.append("Otsikko puuttuu.")
+    elif len(title) > TITLE_MAX:
+        errors.append(f"Otsikko saa olla enintään {TITLE_MAX} merkkiä.")
+
+    if len(content) > CONTENT_MAX:
+        errors.append(f"Lisätiedot saavat olla enintään {CONTENT_MAX} "
+                      "merkkiä.")
+
+    if location not in {loc["id"] for loc in locations}:
+        errors.append("Valitse tapahtumapaikka.")
+        location = None
+
+    event_date = form.get("event_date", "")
+    event_time = form.get("event_time", "")
+    errors.extend(validate_classes(all_classes, selected_classes))
+    errors.extend(validate_date_and_time(event_date, event_time, is_new))
 
     values = {"title": title, "content": content, "location": location,
               "event_date": event_date, "event_time": event_time}
 
-    if need_max_players:
+    if is_new:
         max_players = to_int(form.get("max_players"))
-        if max_players is None or not PLAYERS_MIN <= max_players <= PLAYERS_MAX:
+        if max_players not in range(PLAYERS_MIN, PLAYERS_MAX + 1):
             errors.append(f"Pelaajien määrän pitää olla luku väliltä "
                           f"{PLAYERS_MIN}–{PLAYERS_MAX}.")
         values["max_players"] = max_players
