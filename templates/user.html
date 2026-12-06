@@ -1,67 +1,61 @@
-<!DOCTYPE html>
-<html>
+{% extends "layout.html" %}
+{% block title %}{{ user["username"] }}{% endblock %}
+{% block content %}
+<h1>Käyttäjä {{ user["username"] }}</h1>
 
-<head>
-  <title>{{ user["username"] }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-
-<body>
-  <h1>Käyttäjä {{ user["username"] }}</h1>
-
-  <div class="card">
+<div class="card">
     {% if user["role_name"] %}
-      <p>Taso: {{ user["role_name"] }}</p>
+        <p>Taso: {{ user["role_name"] }}</p>
+    {% endif %}
+
+    {% if session.get("user_id") == user["id"] %}
+        <p><a class="button" href="/profile">Muuta omaa tasoa</a></p>
     {% endif %}
 
     <h2>Tilastoja</h2>
     <ul>
-      <li>Julkaistuja ilmoituksia: {{ events|length }}</li>
-      <li>Tapahtumia, joihin ilmoittautunut: {{ enrollments|length }}</li>
+        <li>Julkaistuja ilmoituksia: {{ events|length }}</li>
+        <li>Tapahtumia, joihin ilmoittautunut: {{ enrollments|length }}</li>
     </ul>
-  </div>
+</div>
 
-  <div class="card">
+<div class="card">
     <h2>Julkaistut ilmoitukset</h2>
     {% if events %}
-      <ul>
-      {% for event in events %}
-        <li>
-          <a href="/event/{{ event['id'] }}">{{ event["title"] }}</a>
-          <span class="meta">
-            {{ event["event_date"] }} klo {{ event["event_time"] }},
-            {{ event["place"] or "Ei määritelty" }}
-            (ilmoittautuneita: {{ event["participant_count"] }})
-          </span>
-        </li>
-      {% endfor %}
-      </ul>
+        <ul>
+        {% for event in events %}
+            <li>
+                <a href="/event/{{ event['id'] }}">{{ event["title"] }}</a>
+                <span class="meta">
+                    {{ event["event_date"] }} klo {{ event["event_time"] }},
+                    {{ event["place"] or "Ei määritelty" }}
+                    (ilmoittautuneita: {{ event["participant_count"] }})
+                </span>
+            </li>
+        {% endfor %}
+        </ul>
     {% else %}
-      <p>Ei julkaistuja ilmoituksia.</p>
+        <p>Ei julkaistuja ilmoituksia.</p>
     {% endif %}
-  </div>
+</div>
 
-  <div class="card">
+<div class="card">
     <h2>Tapahtumat, joihin ilmoittautunut</h2>
     {% if enrollments %}
-      <ul>
-      {% for event in enrollments %}
-        <li>
-          <a href="/event/{{ event['id'] }}">{{ event["title"] }}</a>
-          <span class="meta">
-            {{ event["event_date"] }} klo {{ event["event_time"] }},
-            {{ event["place"] or "Ei määritelty" }}
-            (julkaisija: {{ event["username"] }})
-          </span>
-        </li>
-      {% endfor %}
-      </ul>
+        <ul>
+        {% for event in enrollments %}
+            <li>
+                <a href="/event/{{ event['id'] }}">{{ event["title"] }}</a>
+                <span class="meta">
+                    {{ event["event_date"] }} klo {{ event["event_time"] }},
+                    {{ event["place"] or "Ei määritelty" }}
+                    (julkaisija: {{ event["username"] }})
+                </span>
+            </li>
+        {% endfor %}
+        </ul>
     {% else %}
-      <p>Ei ilmoittautumisia.</p>
+        <p>Ei ilmoittautumisia.</p>
     {% endif %}
-  </div>
-
-  <p class="back"><a href="/">Takaisin etusivulle</a></p>
-</body>
-
-</html>
+</div>
+{% endblock %}

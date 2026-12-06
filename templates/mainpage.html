@@ -1,44 +1,17 @@
-<!DOCTYPE HTML>
-<html>
-<head>
-    <title>Sulkapallokerho</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-<h1>Sulkapallokerho</h1>
-
-<div class="card">
-{% if session.username %}
-    <div>
-        Olet kirjautunut nimellä <a href="/user/{{ session.username }}">{{ session.username }}</a>
-        <form action="/logout" method="POST" style="display: inline;">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit">Kirjaudu ulos</button>
-        </form>
-    </div>
-{% else %}
-    <p>Et ole kirjautunut. Kirjaudu sisään <a href="/login">tästä</a></p>
-{% endif %}
-</div>
-
+{% extends "layout.html" %}
+{% block content %}
 <h1>Ilmoitukset: {{ count }}</h1>
 
-<div class="card">
-    <form action="/search" method="GET">
-        <p>Valitse tapahtumapäivä:</p>
-        <input type="date" name="query" required>
-        <input type="submit" value="Hae">
-    </form>
-
-    {% if session.username %}
-        <p><a href="/new_event">Uusi ilmoitus</a></p>
-    {% endif %}
-</div>
+<form action="/search" method="GET" class="card">
+    <p>Hae tapahtumapäivän mukaan:</p>
+    <input type="date" name="query" required>
+    <input type="submit" value="Hae">
+</form>
 
 {% for event in events %}
 <div class="card">
     <h2>
-        {% if session.username %}
+        {% if session.user_id %}
             <a href="/event/{{ event.id }}">{{ event.title }}</a>
         {% else %}
             {{ event.title }}
@@ -46,10 +19,13 @@
     </h2>
     <p>Ajankohta: {{ event.event_date }} klo {{ event.event_time }}</p>
     <p>Julkaistu: {{ event.date }}</p>
-    <p>Julkaisija: {% if session.username %}<a href="/user/{{ event.username }}">{{ event.username }}</a>{% else %}{{ event.username }}{% endif %}</p>
+    <p>Julkaisija: {% if session.user_id %}<a href="/user/{{ event.username }}">{{ event.username }}</a>{% else %}{{ event.username }}{% endif %}</p>
     <p>Paikka: {{ event.place or "Ei määritelty" }}</p>
+    {% if event.class_text %}
+        <p>Luokittelu: {{ event.class_text }}</p>
+    {% endif %}
 
-    {% if session.username %}
+    {% if session.user_id %}
         {% if event.max_players is not none
               and event.participant_count >= event.max_players - 1 %}
             <p>Tapahtuma on täynnä.</p>
@@ -71,9 +47,4 @@
         {% endif %}
     </p>
 {% endif %}
-
-{% if session.username %}
-    <p class="center">Sivulla on vierailtu {{ visits }} kertaa.</p>
-{% endif %}
-</body>
-</html>
+{% endblock %}

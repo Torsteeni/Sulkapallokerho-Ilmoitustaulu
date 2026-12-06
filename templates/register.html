@@ -1,44 +1,36 @@
-<!DOCTYPE html>
-<html>
-
-<head>
-  <title>Rekisteröinti</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "layout.html" %}
+{% block title %}Rekisteröinti{% endblock %}
+{% block content %}
 <h1>Luo uusi tunnus</h1>
-
-<div class="messages">
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-        {% if category == "error" %}
-            <h3>{{ message }}</h3>
-        {% elif category == "success" %}
-            <h3>{{ message }}</h3>
-        {% endif %}
-    {% endfor %}
-{% endwith %}
-</div>
 
 <form action="{{ url_for('create') }}" method="POST" class="card">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label class="field">Tunnus:
-      <input type="text" name="username" maxlength="20" required>
+        <input type="text" name="username" maxlength="20" required
+               value="{{ filled.get('username', '') }}">
     </label>
     <label class="field">Salasana:
-      <input type="password" name="password1" required>
+        <input type="password" name="password1" required>
     </label>
     <label class="field">Salasana uudestaan:
-      <input type="password" name="password2" required>
+        <input type="password" name="password2" required>
     </label>
-    <p>
-      <label><input type="radio" name="role" value="1" required> aloittelija</label>
-      <label><input type="radio" name="role" value="2"> keskitaso</label>
-      <label><input type="radio" name="role" value="3"> edistynyt</label>
+
+    <p>Pelitaso:</p>
+    <p class="choices">
+        {% for role in roles %}
+            <label>
+                <input type="radio" name="role" value="{{ role['id'] }}" required
+                       {% if filled.get('role')|string == role['id']|string %}checked{% endif %}>
+                {{ role['status'] }}
+            </label>
+        {% endfor %}
     </p>
+
     <input type="submit" value="Luo tunnus">
 </form>
 
-<p class="back"><a href="{{ url_for('login') }}">Takaisin kirjautumiseen</a></p>
-</body>
-</html>
+<div class="card">
+    <p>Onko sinulla jo tunnus? <a href="{{ url_for('login') }}">Kirjaudu sisään</a></p>
+</div>
+{% endblock %}

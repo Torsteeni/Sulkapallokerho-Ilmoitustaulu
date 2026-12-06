@@ -1,19 +1,9 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>{{ event["title"] }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "layout.html" %}
+{% block title %}{{ event["title"] }}{% endblock %}
+{% block content %}
+<h1>{{ event["title"] }}</h1>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p style="color: red;">{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
-
-    <h1>{{ event["title"] }}</h1>
-
+<div class="card">
     <p>{{ event["content"] }}</p>
 
     <p>Julkaisija: <a href="/user/{{ event['username'] }}">{{ event["username"] }}</a>
@@ -26,21 +16,23 @@
 
     <p>Kellonaika: {{ event["event_time"] }}</p>
 
-    <hr>
-    {% if session.get("username") == event["username"] %}
+    {% for class_title, class_values in event_classes.items() %}
+        <p>{{ class_title }}: {{ class_values|join(", ") }}</p>
+    {% endfor %}
 
-        <a href="/edit_event/{{ event['id'] }}">Muokkaa ilmoitusta</a>
-
-        <form action="{{ url_for('delete_event', event_id=event['id']) }}"
-              method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit">Poista ilmoitus</button>
-        </form>
-
-        <hr>
-
+    {% if session.get("user_id") == event["user_id"] %}
+        <div class="actions">
+            <a class="button" href="/edit_event/{{ event['id'] }}">Muokkaa ilmoitusta</a>
+            <form action="{{ url_for('delete_event', event_id=event['id']) }}"
+                  method="POST" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Poista ilmoitus</button>
+            </form>
+        </div>
     {% endif %}
+</div>
 
+<div class="card">
     <h2>Ilmoittautuneet</h2>
     <p>Maksimissaan voi olla: {{ event["max_players"] }} (ilmoittaja mukaan lukien)</p>
 
@@ -49,6 +41,9 @@
         {% for participant in participants %}
             <li><a href="/user/{{ participant['username'] }}">{{ participant["username"] }}</a>
                 {% if participant["role_name"] %}({{ participant["role_name"] }}){% endif %}
+                {% if participant["comment"] %}
+                    <span class="meta">{{ participant["comment"] }}</span>
+                {% endif %}
             </li>
         {% endfor %}
         </ul>
@@ -60,11 +55,11 @@
     <p>Ilmoittautuneita yhteensä: {{ participant_count }}</p>
 
     {% set is_enrolled = participants
-        | selectattr("username", "equalto", session.get("username"))
+        | selectattr("user_id", "equalto", session.get("user_id"))
         | list
         | length > 0 %}
 
-    {% if session.get("username") == event["username"] %}
+    {% if session.get("user_id") == event["user_id"] %}
 
         <p>Tämä on oma ilmoitus.</p>
 
@@ -72,8 +67,8 @@
 
         <form action="{{ url_for('unenroll', event_id=event['id']) }}"
               method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit">Poistu</button>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Peru ilmoittautuminen</button>
         </form>
 
     {% elif event["max_players"] is not none
@@ -85,12 +80,13 @@
 
         <form action="{{ url_for('enroll', event_id=event['id']) }}"
               method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="field">Kommentti (valinnainen):
+                <input type="text" name="comment" maxlength="200">
+            </label>
             <button type="submit">Ilmoittaudu</button>
         </form>
 
     {% endif %}
-    <hr>
-    <a href="/">Takaisin etusivulle</a>
-</body>
-</html>
+</div>
+{% endblock %}
