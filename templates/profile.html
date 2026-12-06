@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+{% block title %}Muuta tasoa{% endblock %}
+{% block content %}
+<h1>Muuta omaa tasoa</h1>
+
+<form action="/profile" method="POST" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <p>Pelitaso:</p>
+    <p class="choices">
+        {% for role in roles %}
+            <label>
+                <input type="radio" name="role" value="{{ role['id'] }}" required
+                       {% if filled.get('role')|string == role['id']|string %}checked{% endif %}>
+                {{ role['status'] }}
+            </label>
+        {% endfor %}
+    </p>
+
+    <input type="submit" value="Tallenna">
+</form>
+
+<p class="back"><a href="/user/{{ user['username'] }}">Takaisin omalle sivulle</a></p>
+{% endblock %}

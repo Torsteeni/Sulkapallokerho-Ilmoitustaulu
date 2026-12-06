@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}Virhe {{ code }}{% endblock %}
+{% block content %}
+<h1>Virhe {{ code }}</h1>
+<div class="card">
+    <p>{{ message }}</p>
+    <p><a class="button" href="/">Takaisin etusivulle</a></p>
+</div>
+{% endblock %}
