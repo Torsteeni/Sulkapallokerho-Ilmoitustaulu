@@ -2,7 +2,7 @@ body {
     font-family: Arial, sans-serif;
     background-color: #f2f2f2;
     margin: 0;
-    padding: 20px;
+    padding: 0 20px 20px 20px;
     color: #333333;
 }
 
@@ -17,12 +17,61 @@ p {
 }
 
 a {
-    color: #3498db;
+    color: #1f6fa8;
     text-decoration: underline;
 }
 
+/* ---------- Navigation ---------- */
+.nav {
+    background-color: #1f3b57;
+    padding: 12px 20px;
+    margin: 0 -20px 20px -20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+}
+
+.nav a,
+.nav button.link {
+    color: white;
+    font-size: 16px;
+    text-decoration: none;
+}
+
+.nav a:hover,
+.nav button.link:hover {
+    text-decoration: underline;
+}
+
+.nav .brand {
+    font-weight: bold;
+    margin-right: auto;
+}
+
+/* A button that looks exactly like a navigation link */
+button.link {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.nav button.link:hover {
+    background: none;
+}
+
+form.inline {
+    display: inline;
+    margin: 0;
+}
+
+/* ---------- Buttons and button-looking links ---------- */
 button,
-input[type="submit"] {
+input[type="submit"],
+a.button {
+    display: inline-block;
     background-color: #1f6fa8;
     color: white;
     border: none;
@@ -30,19 +79,35 @@ input[type="submit"] {
     border-radius: 5px;
     cursor: pointer;
     font-size: 14px;
+    font-family: inherit;
+    text-decoration: none;
+    box-sizing: border-box;
 }
 
 button:hover,
-input[type="submit"]:hover {
+input[type="submit"]:hover,
+a.button:hover {
     background-color: #185a88;
 }
 
 button:focus-visible,
-input[type="submit"]:focus-visible {
+input[type="submit"]:focus-visible,
+a.button:focus-visible,
+.nav a:focus-visible,
+.nav button.link:focus-visible {
     outline: 3px solid #f5a623;
     outline-offset: 2px;
 }
 
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+/* ---------- Fields ---------- */
 input,
 textarea {
     padding: 8px;
@@ -52,6 +117,7 @@ textarea {
     font-size: 14px;
 }
 
+/* ---------- Box (card) ---------- */
 .card {
     background-color: white;
     border: 1px solid #dddddd;
@@ -95,14 +161,9 @@ textarea {
     margin-top: 4px;
 }
 
-.messages,
-.back {
-    max-width: 600px;
-    margin: 16px auto;
-}
-
-.center {
-    text-align: center;
+.choices label {
+    display: inline-block;
+    margin-right: 14px;
 }
 
 .meta {
@@ -110,4 +171,40 @@ textarea {
     color: #666666;
     font-size: 14px;
     margin-bottom: 8px;
+}
+
+/* ---------- Messages ---------- */
+.flash {
+    max-width: 600px;
+    margin: 12px auto;
+    padding: 10px 14px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+}
+
+.flash.error {
+    background-color: #fdecea;
+    color: #b3261e;
+    border-color: #f5c2be;
+}
+
+.flash.success {
+    background-color: #e8f5e9;
+    color: #1b5e20;
+    border-color: #b7dfb9;
+}
+
+.flash.message {
+    background-color: #e8f0fe;
+    color: #1a3d7c;
+    border-color: #bccdf2;
+}
+
+.back {
+    max-width: 600px;
+    margin: 16px auto;
+}
+
+.center {
+    text-align: center;
 }
