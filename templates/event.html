@@ -12,7 +12,7 @@
 
     <p>Paikka: {{ event["place"] or "Ei määritelty" }}</p>
 
-    <p>Päivämäärä: {{ event["event_date"] }}</p>
+    <p>Päivämäärä: {{ event["event_date"]|fi_date }}</p>
 
     <p>Kellonaika: {{ event["event_time"] }}</p>
 
@@ -23,11 +23,7 @@
     {% if session.get("user_id") == event["user_id"] %}
         <div class="actions">
             <a class="button" href="/edit_event/{{ event['id'] }}">Muokkaa ilmoitusta</a>
-            <form action="{{ url_for('delete_event', event_id=event['id']) }}"
-                  method="POST" class="inline">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit">Poista ilmoitus</button>
-            </form>
+            <a class="button danger" href="/delete_event/{{ event['id'] }}">Poista ilmoitus</a>
         </div>
     {% endif %}
 </div>
@@ -62,6 +58,10 @@
     {% if session.get("user_id") == event["user_id"] %}
 
         <p>Tämä on oma ilmoitus.</p>
+
+    {% elif event["is_past"] %}
+
+        <p>Tapahtuma on jo ollut, ilmoittautuminen on päättynyt.</p>
 
     {% elif is_enrolled %}
 

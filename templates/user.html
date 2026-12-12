@@ -27,7 +27,7 @@
             <li>
                 <a href="/event/{{ event['id'] }}">{{ event["title"] }}</a>
                 <span class="meta">
-                    {{ event["event_date"] }} klo {{ event["event_time"] }},
+                    {{ event["event_date"]|fi_date }} klo {{ event["event_time"] }},
                     {{ event["place"] or "Ei määritelty" }}
                     (ilmoittautuneita: {{ event["participant_count"] }})
                 </span>
@@ -47,7 +47,7 @@
             <li>
                 <a href="/event/{{ event['id'] }}">{{ event["title"] }}</a>
                 <span class="meta">
-                    {{ event["event_date"] }} klo {{ event["event_time"] }},
+                    {{ event["event_date"]|fi_date }} klo {{ event["event_time"] }},
                     {{ event["place"] or "Ei määritelty" }}
                     (julkaisija: {{ event["username"] }})
                 </span>

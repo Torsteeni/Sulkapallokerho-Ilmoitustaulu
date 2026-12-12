@@ -12,6 +12,7 @@ import config
 import events
 import participants
 import users
+import utils
 
 PAGE_SIZE = 10
 
@@ -28,6 +29,8 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
 )
+app.add_template_filter(utils.format_date, "fi_date")
+app.add_template_filter(utils.format_datetime, "fi_datetime")
 
 
 def login_required(f):
@@ -189,7 +192,7 @@ def edit_event(event_id):
     return redirect(f"/event/{event_id}")
 
 
-@app.route("/delete_event/<int:event_id>", methods=["POST"])
+@app.route("/delete_event/<int:event_id>", methods=["GET", "POST"])
 @login_required
 def delete_event(event_id):
     event = events.get_event(event_id)
@@ -198,7 +201,13 @@ def delete_event(event_id):
     if event["user_id"] != session["user_id"]:
         abort(403)
 
+    if request.method == "GET":
+        return render_template(
+            "delete_event.html", event=event,
+            participant_count=participants.count_participants(event_id))
+
     events.remove_event(event_id)
+    flash("Ilmoitus poistettu.", "success")
     return redirect("/")
 
 
@@ -215,6 +224,11 @@ def enroll(event_id):
         return redirect(f"/event/{event_id}")
 
     if participants.is_enrolled(user_id, event_id):
+        return redirect(f"/event/{event_id}")
+
+    if event["is_past"]:
+        flash("Tapahtuma on jo ollut, joten siihen ei voi enää "
+              "ilmoittautua.", "error")
         return redirect(f"/event/{event_id}")
 
     max_players = event["max_players"]
@@ -242,12 +256,20 @@ def unenroll(event_id):
 
 @app.route("/search")
 def search():
-    query = request.args.get("query", "")
-    if query and not events.valid_date(query):
-        abort(400)
+    start = request.args.get("start", "")
+    end = request.args.get("end", "") or start
+    results = []
 
-    results = events.search(query) if query else []
-    return render_template("search.html", query=query, results=results)
+    if start:
+        if not events.valid_date(start) or not events.valid_date(end):
+            abort(400)
+        if end < start:
+            flash("Loppupäivä ei voi olla ennen alkupäivää.", "error")
+        else:
+            results = events.search(start, end)
+
+    return render_template("search.html", start=start, end=end,
+                           results=results)
 
 
 @app.route("/user/<username>")

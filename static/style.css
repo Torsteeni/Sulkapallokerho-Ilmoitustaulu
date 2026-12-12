@@ -208,3 +208,62 @@ textarea {
 .center {
     text-align: center;
 }
+
+/* ---------- Spacing and search form ---------- */
+.card input[type="submit"],
+.card button {
+    margin-top: 10px;
+}
+
+.form-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+.field-inline {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.form-row input[type="date"] {
+    width: auto;
+}
+
+.form-row input[type="submit"],
+.actions a.button,
+.actions button {
+    margin-top: 0;
+}
+
+.actions {
+    gap: 16px;
+}
+
+/* ---------- Button variants ---------- */
+button.danger,
+a.button.danger {
+    background-color: #b3261e;
+}
+
+button.danger:hover,
+a.button.danger:hover {
+    background-color: #8c1d18;
+}
+
+button.secondary,
+a.button.secondary {
+    background-color: #5a6570;
+}
+
+button.secondary:hover,
+a.button.secondary:hover {
+    background-color: #46505a;
+}
+
+.actions a.button.danger {
+    margin-left: auto;
+}

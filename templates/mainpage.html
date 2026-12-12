@@ -3,9 +3,16 @@
 <h1>Ilmoitukset: {{ count }}</h1>
 
 <form action="/search" method="GET" class="card">
-    <p>Hae tapahtumapäivän mukaan:</p>
-    <input type="date" name="query" required>
-    <input type="submit" value="Hae">
+    <p>Hae tapahtumia päivämäärän tai aikavälin mukaan:</p>
+    <div class="form-row">
+        <label class="field-inline">Alkaen
+            <input type="date" name="start" required>
+        </label>
+        <label class="field-inline">Päättyen (valinnainen)
+            <input type="date" name="end">
+        </label>
+        <input type="submit" value="Hae">
+    </div>
 </form>
 
 {% for event in events %}
@@ -17,8 +24,8 @@
             {{ event.title }}
         {% endif %}
     </h2>
-    <p>Ajankohta: {{ event.event_date }} klo {{ event.event_time }}</p>
-    <p>Julkaistu: {{ event.date }}</p>
+    <p>Ajankohta: {{ event.event_date|fi_date }} klo {{ event.event_time }}</p>
+    <p>Julkaistu: {{ event.date|fi_datetime }}</p>
     <p>Julkaisija: {% if session.user_id %}<a href="/user/{{ event.username }}">{{ event.username }}</a>{% else %}{{ event.username }}{% endif %}</p>
     <p>Paikka: {{ event.place or "Ei määritelty" }}</p>
     {% if event.class_text %}
@@ -26,7 +33,9 @@
     {% endif %}
 
     {% if session.user_id %}
-        {% if event.max_players is not none
+        {% if event.is_past %}
+            <p>Tapahtuma on jo ollut.</p>
+        {% elif event.max_players is not none
               and event.participant_count >= event.max_players - 1 %}
             <p>Tapahtuma on täynnä.</p>
         {% else %}

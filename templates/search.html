@@ -1,8 +1,29 @@
 {% extends "layout.html" %}
-{% block title %}Hakutulokset{% endblock %}
+{% block title %}Haku{% endblock %}
 {% block content %}
-{% if query %}
-    <h1>Tulokset päivälle {{ query }}:</h1>
+<h1>Haku</h1>
+
+<form action="/search" method="GET" class="card">
+    <p>Hae tapahtumia päivämäärän tai aikavälin mukaan:</p>
+    <div class="form-row">
+        <label class="field-inline">Alkaen
+            <input type="date" name="start" required value="{{ start }}">
+        </label>
+        <label class="field-inline">Päättyen (valinnainen)
+            <input type="date" name="end" value="{{ end if end != start else '' }}">
+        </label>
+        <input type="submit" value="Hae">
+    </div>
+</form>
+
+{% if start %}
+    <h2 class="center">
+        {% if end == start %}
+            Tulokset päivälle {{ start|fi_date }}
+        {% else %}
+            Tulokset ajalle {{ start|fi_date }} &ndash; {{ end|fi_date }}
+        {% endif %}
+    </h2>
 
     {% if results %}
         {% for result in results %}
@@ -13,16 +34,16 @@
 
             <p><strong>Julkaisija:</strong> {{ result['username'] }}</p>
 
-            <p><strong>Tapahtumapäivä:</strong> {{ result['event_date'] }}</p>
+            <p><strong>Tapahtumapäivä:</strong> {{ result['event_date']|fi_date }}</p>
 
             <p><strong>Kellonaika:</strong> {{ result['event_time'] }}</p>
 
-            <p><strong>Julkaistu:</strong> {{ result['date'] }}</p>
+            <p><strong>Julkaistu:</strong> {{ result['date']|fi_datetime }}</p>
         </div>
         {% endfor %}
-    {% else %}
+    {% elif end >= start %}
         <div class="card">
-            <p>Ei ilmoituksia valitulle päivälle.</p>
+            <p>Ei ilmoituksia valitulla ajalla.</p>
         </div>
     {% endif %}
 {% endif %}

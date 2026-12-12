@@ -22,6 +22,8 @@ def get_events(page, page_size):
                e.max_players, u.username, l.place,
                (SELECT COUNT(*) FROM participants p
                 WHERE p.event_id = e.id) AS participant_count,
+               (e.event_date || ' ' || e.event_time <
+                strftime('%Y-%m-%d %H:%M', 'now', 'localtime')) AS is_past,
                (SELECT GROUP_CONCAT(value, ', ')
                 FROM (SELECT value FROM event_classes
                       WHERE event_id = e.id ORDER BY id)) AS class_text
@@ -38,7 +40,9 @@ def get_event(event_id):
     sql = """
         SELECT e.id, e.title, e.content, e.date, e.event_date, e.event_time,
                e.max_players, e.location, e.user_id, u.username,
-               r.status AS role_name, l.place
+               r.status AS role_name, l.place,
+               (e.event_date || ' ' || e.event_time <
+                strftime('%Y-%m-%d %H:%M', 'now', 'localtime')) AS is_past
         FROM events e
         JOIN users u ON u.id = e.user_id
         LEFT JOIN roles r ON r.id = u.role
@@ -101,16 +105,16 @@ def remove_event(event_id):
     db.execute("DELETE FROM events WHERE id = ?", [event_id])
 
 
-def search(event_date):
+def search(start_date, end_date):
     sql = """
         SELECT e.id, e.title, e.date, e.event_date, e.event_time,
                u.username
         FROM events e
         JOIN users u ON u.id = e.user_id
-        WHERE e.event_date = ?
-        ORDER BY e.event_time
+        WHERE e.event_date BETWEEN ? AND ?
+        ORDER BY e.event_date, e.event_time
     """
-    return db.query(sql, [event_date])
+    return db.query(sql, [start_date, end_date])
 
 
 def get_user_events(user_id):
