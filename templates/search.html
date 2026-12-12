@@ -1,10 +1,6 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Hakutulokset</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "layout.html" %}
+{% block title %}Hakutulokset{% endblock %}
+{% block content %}
 {% if query %}
     <h1>Tulokset päivälle {{ query }}:</h1>
 
@@ -12,9 +8,7 @@
         {% for result in results %}
         <div class="card">
             <h3>
-                <a href="/event/{{ result['id'] }}">
-                    {{ result['title'] }}
-                </a>
+                <a href="/event/{{ result['id'] }}">{{ result['title'] }}</a>
             </h3>
 
             <p><strong>Julkaisija:</strong> {{ result['username'] }}</p>
@@ -32,7 +26,4 @@
         </div>
     {% endif %}
 {% endif %}
-
-<p class="back"><a href="/">Takaisin etusivulle</a></p>
-</body>
-</html>
+{% endblock %}
