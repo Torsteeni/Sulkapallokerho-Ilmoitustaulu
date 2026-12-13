@@ -1,7 +1,9 @@
+"""Yleiset apufunktiot."""
 from datetime import datetime
 
 
 def to_int(value):
+    """Muuttaa arvon kokonaisluvuksi tai palauttaa None."""
     try:
         return int(value)
     except (ValueError, TypeError):
@@ -9,6 +11,7 @@ def to_int(value):
 
 
 def format_date(value):
+    """Muotoilee päivämäärän suomalaiseen muotoon (P.K.VVVV)."""
     try:
         parsed = datetime.strptime(value, "%Y-%m-%d")
     except (ValueError, TypeError):
@@ -17,6 +20,7 @@ def format_date(value):
 
 
 def format_datetime(value):
+    """Muotoilee aikaleiman suomalaiseen muotoon."""
     try:
         parsed = datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
     except (ValueError, TypeError):

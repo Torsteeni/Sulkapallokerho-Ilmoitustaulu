@@ -1,3 +1,4 @@
+"""Ilmoitusten tietokantakyselyt ja lomakkeen tarkistukset."""
 from datetime import date, datetime
 
 import db
@@ -9,14 +10,17 @@ PLAYERS_MIN, PLAYERS_MAX = 2, 20
 
 
 def get_locations():
+    """Palauttaa kaikki tapahtumapaikat."""
     return db.query("SELECT id, place FROM locations ORDER BY id")
 
 
 def count_events():
+    """Palauttaa ilmoitusten kokonaismäärän."""
     return db.query("SELECT COUNT(*) FROM events")[0][0]
 
 
 def get_events(page, page_size):
+    """Palauttaa yhden etusivun sivun ilmoitukset uusimmasta vanhimpaan."""
     sql = """
         SELECT e.id, e.title, e.date, e.event_date, e.event_time,
                e.max_players, u.username, l.place,
@@ -27,16 +31,18 @@ def get_events(page, page_size):
                (SELECT GROUP_CONCAT(value, ', ')
                 FROM (SELECT value FROM event_classes
                       WHERE event_id = e.id ORDER BY id)) AS class_text
-        FROM events e
+        FROM (SELECT * FROM events
+              ORDER BY date DESC, id DESC
+              LIMIT ? OFFSET ?) e
         JOIN users u ON u.id = e.user_id
         LEFT JOIN locations l ON l.id = e.location
         ORDER BY e.date DESC, e.id DESC
-        LIMIT ? OFFSET ?
     """
     return db.query(sql, [page_size, (page - 1) * page_size])
 
 
 def get_event(event_id):
+    """Palauttaa yksittäisen ilmoituksen tai None, jos sitä ei ole."""
     sql = """
         SELECT e.id, e.title, e.content, e.date, e.event_date, e.event_time,
                e.max_players, e.location, e.user_id, u.username,
@@ -54,6 +60,7 @@ def get_event(event_id):
 
 
 def get_classes(event_id):
+    """Palauttaa ilmoituksen luokittelut sanakirjana."""
     sql = """
         SELECT title, value
         FROM event_classes
@@ -67,12 +74,14 @@ def get_classes(event_id):
 
 
 def insert_classes(event_id, selected_classes):
+    """Tallentaa ilmoitukselle valitut luokittelut."""
     sql = "INSERT INTO event_classes (event_id, title, value) VALUES (?, ?, ?)"
     for class_title, class_value in selected_classes:
         db.execute(sql, [event_id, class_title, class_value])
 
 
 def add_event(values, user_id, selected_classes):
+    """Lisää uuden ilmoituksen luokitteluineen ja palauttaa sen id:n."""
     sql = """
         INSERT INTO events (content, date, user_id, title, location,
                             event_date, event_time, max_players)
@@ -87,6 +96,7 @@ def add_event(values, user_id, selected_classes):
 
 
 def update_event(event_id, values, selected_classes):
+    """Päivittää ilmoituksen tiedot ja korvaa sen luokittelut."""
     sql = """
         UPDATE events
         SET title = ?, content = ?, location = ?,
@@ -100,12 +110,14 @@ def update_event(event_id, values, selected_classes):
 
 
 def remove_event(event_id):
+    """Poistaa ilmoituksen ja siihen liittyvät tiedot."""
     db.execute("DELETE FROM participants WHERE event_id = ?", [event_id])
     db.execute("DELETE FROM event_classes WHERE event_id = ?", [event_id])
     db.execute("DELETE FROM events WHERE id = ?", [event_id])
 
 
 def search(start_date, end_date):
+    """Hakee ilmoitukset annetulta tapahtumapäivien väliltä."""
     sql = """
         SELECT e.id, e.title, e.date, e.event_date, e.event_time,
                u.username
@@ -118,6 +130,7 @@ def search(start_date, end_date):
 
 
 def get_user_events(user_id):
+    """Palauttaa käyttäjän julkaisemat ilmoitukset."""
     sql = """
         SELECT e.id, e.title, e.event_date, e.event_time, l.place,
                (SELECT COUNT(*) FROM participants p
@@ -131,6 +144,7 @@ def get_user_events(user_id):
 
 
 def valid_date(value):
+    """Palauttaa päivämäärän, jos muoto on VVVV-KK-PP ja päivä on olemassa."""
     try:
         parsed = datetime.strptime(value, "%Y-%m-%d").date()
     except (ValueError, TypeError):
@@ -139,6 +153,7 @@ def valid_date(value):
 
 
 def valid_time(value):
+    """Palauttaa kellonajan, jos muoto on TT:MM ja aika on olemassa."""
     try:
         parsed = datetime.strptime(value, "%H:%M")
     except (ValueError, TypeError):
@@ -147,6 +162,7 @@ def valid_time(value):
 
 
 def validate_classes(all_classes, selected_classes):
+    """Tarkistaa, että jokaisesta luokittelusta on valittu arvo."""
     errors = []
     for class_title in all_classes:
         if not any(title == class_title for title, _ in selected_classes):
@@ -155,6 +171,7 @@ def validate_classes(all_classes, selected_classes):
 
 
 def validate_date_and_time(event_date, event_time, check_past):
+    """Tarkistaa tapahtuman päivämäärän ja kellonajan."""
     errors = []
     parsed_date = valid_date(event_date)
     if not parsed_date:
@@ -169,6 +186,7 @@ def validate_date_and_time(event_date, event_time, check_past):
 
 def validate_event(form, locations, all_classes, selected_classes,
                    is_new=False):
+    """Tarkistaa ilmoituslomakkeen ja palauttaa arvot sekä virheet."""
     errors = []
     title = form.get("title", "").strip()
     content = form.get("content", "").strip()

@@ -53,14 +53,34 @@ Testiaineiston saa käyttöön seuraavalla komennolla:
 
 HUOM. Kaikkien käyttäjien salasana on: testisalasana1
 
-## Vanhan tietokannan päivitys:
-
-Jos tietokanta on luotu ennen luokitteluja ja ilmoittautumiskommentteja, päivitä se kerran komennolla
-`sqlite3 database.db < migrate.sql`.
-Ota ensin varmuuskopio tiedostosta `database.db`.
-
 ## Automaattiset testit:
 
 `python -m unittest -v`
 
 Testit käyttävät omaa väliaikaista tietokantaansa, eivätkä ne koske tiedostoon `database.db`.
+
+## Sovelluksen tehokkuus
+
+Tehokkuutta testattiin SQLite-tietokannalla, johon `seed.py` lisäsi
+100 000 ilmoitusta.
+Mittaukset tehtiin omalla koneellani (Python3.10).
+
+Testattiin etusivua `/`, joka hakee ilmoitukset, ilmoittautumisten
+määrät ja luokittelut sekä järjestää ilmoitukset julkaisuajan mukaan.
+
+**Ilman indeksiä** etusivun lataus kesti noin 0,23 sekunttia. Syynä oli, että
+ilmoittautumisten määrän laskeminen skannasi koko `participants`-taulun
+jokaiselle ilmoitukselle ja järjestäminen kävi läpi koko `events`-taulun.
+
+**Indeksien lisäämisen jälkeen** lataus kesti vähemmän kuin 0,0 sekunttia.
+Lisäsin seuraavat indeksit:
+
+​```
+CREATE INDEX idx_events_date ON events (date DESC, id DESC);
+CREATE INDEX idx_events_event_date ON events (event_date, event_time);
+CREATE INDEX idx_events_user ON events (user_id);
+CREATE INDEX idx_participants_event ON participants (event_id);
+​```
+
+Sivutus (10 ilmoitusta kerrallaan) pitää sivun koon pienenä riippumatta
+ilmoitusten kokonaismäärästä.

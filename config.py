@@ -1,3 +1,4 @@
+"""Sovelluksen asetukset."""
 import os
 import secrets
 

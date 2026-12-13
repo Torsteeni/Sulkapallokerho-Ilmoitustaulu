@@ -69,3 +69,4 @@ INSERT INTO classes (title, value) VALUES
     ('Pelimuoto', 'Sekanelinpeli'),
     ('Pelimuoto', 'Harjoitukset'),
     ('Pelimuoto', 'Turnaus');
+

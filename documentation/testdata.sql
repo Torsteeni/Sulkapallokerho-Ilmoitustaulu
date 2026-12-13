@@ -1,4 +1,3 @@
--- ---------- KÄYTTÄJÄT ----------
 INSERT OR IGNORE INTO users (username, password_hash, role) VALUES ('testi_aino', 'scrypt:32768:8:1$wfEUjWGwQA3wuISY$e2ec5ec5f9c3ded17683c7672fdb1ea1d4652ba535b81885a00d5578a6a21f299de645b939a724e4a0f3cabd0af290c8137d7022dfe13e2388c29694b83a266d', 1);
 INSERT OR IGNORE INTO users (username, password_hash, role) VALUES ('testi_eero', 'scrypt:32768:8:1$wfEUjWGwQA3wuISY$e2ec5ec5f9c3ded17683c7672fdb1ea1d4652ba535b81885a00d5578a6a21f299de645b939a724e4a0f3cabd0af290c8137d7022dfe13e2388c29694b83a266d', 2);
 INSERT OR IGNORE INTO users (username, password_hash, role) VALUES ('testi_liisa', 'scrypt:32768:8:1$wfEUjWGwQA3wuISY$e2ec5ec5f9c3ded17683c7672fdb1ea1d4652ba535b81885a00d5578a6a21f299de645b939a724e4a0f3cabd0af290c8137d7022dfe13e2388c29694b83a266d', 3);
@@ -6,7 +5,6 @@ INSERT OR IGNORE INTO users (username, password_hash, role) VALUES ('testi_mikko
 INSERT OR IGNORE INTO users (username, password_hash, role) VALUES ('testi_sanna', 'scrypt:32768:8:1$wfEUjWGwQA3wuISY$e2ec5ec5f9c3ded17683c7672fdb1ea1d4652ba535b81885a00d5578a6a21f299de645b939a724e4a0f3cabd0af290c8137d7022dfe13e2388c29694b83a266d', 2);
 INSERT OR IGNORE INTO users (username, password_hash, role) VALUES ('testi_jussi', 'scrypt:32768:8:1$wfEUjWGwQA3wuISY$e2ec5ec5f9c3ded17683c7672fdb1ea1d4652ba535b81885a00d5578a6a21f299de645b939a724e4a0f3cabd0af290c8137d7022dfe13e2388c29694b83a266d', 3);
 
--- ---------- ILMOITUKSET ----------
 INSERT INTO events (content, date, user_id, title, location, event_date, event_time, max_players)
 SELECT 'Rento peli aloittelijoille. Mailoja voi lainata.', '2026-11-01 10:00:00', (SELECT id FROM users WHERE username = 'testi_aino'),
        '[TESTI] Aloittelijoiden ilta', 1, '2026-11-10', '18:00', 8
@@ -187,3 +185,83 @@ INSERT OR IGNORE INTO participants (event_id, user_id)
 SELECT e.id, u.id FROM events e, users u WHERE e.title = '[TESTI] Perjantain pelailu' AND u.username = 'testi_sanna';
 INSERT OR IGNORE INTO participants (event_id, user_id)
 SELECT e.id, u.id FROM events e, users u WHERE e.title = '[TESTI] Perjantain pelailu' AND u.username = 'testi_aino';
+
+WITH test_classes (event_title, title, value) AS (
+    VALUES
+        ('[TESTI] Aloittelijoiden ilta', 'Taitotaso', 'Aloittelija'),
+        ('[TESTI] Aloittelijoiden ilta', 'Pelimuoto', 'Harjoitukset'),
+
+        ('[TESTI] Aamupeli ennen töitä', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Aamupeli ennen töitä', 'Pelimuoto', 'Kaksinpeli'),
+
+        ('[TESTI] Sunnuntaipelit', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Sunnuntaipelit', 'Pelimuoto', 'Nelinpeli'),
+
+        ('[TESTI] Kaksinpelin harjoitukset', 'Taitotaso', 'Aloittelija'),
+        ('[TESTI] Kaksinpelin harjoitukset', 'Pelimuoto', 'Kaksinpeli'),
+
+        ('[TESTI] Perjantaipelit Kumpulassa', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Perjantaipelit Kumpulassa', 'Pelimuoto', 'Nelinpeli'),
+
+        ('[TESTI] Täysi nelinpeli', 'Taitotaso', 'Edistynyt'),
+        ('[TESTI] Täysi nelinpeli', 'Pelimuoto', 'Nelinpeli'),
+
+        ('[TESTI] Edistyneiden treenit', 'Taitotaso', 'Edistynyt'),
+        ('[TESTI] Edistyneiden treenit', 'Pelimuoto', 'Harjoitukset'),
+
+        ('[TESTI] Keskitason turnausharjoitus', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Keskitason turnausharjoitus', 'Pelimuoto', 'Turnaus'),
+
+        ('[TESTI] Lounaspeli keskustassa', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Lounaspeli keskustassa', 'Pelimuoto', 'Kaksinpeli'),
+
+        ('[TESTI] Aloittelijan ensimmäinen kerta', 'Taitotaso', 'Aloittelija'),
+        ('[TESTI] Aloittelijan ensimmäinen kerta', 'Pelimuoto', 'Harjoitukset'),
+
+        ('[TESTI] Torstain nelinpeli', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Torstain nelinpeli', 'Pelimuoto', 'Sekanelinpeli'),
+
+        ('[TESTI] Otaniemen iltavuoro', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Otaniemen iltavuoro', 'Pelimuoto', 'Nelinpeli'),
+
+        ('[TESTI] Viikonlopputurnaus', 'Taitotaso', 'Edistynyt'),
+        ('[TESTI] Viikonlopputurnaus', 'Pelimuoto', 'Turnaus'),
+
+        ('[TESTI] Aamupelit ennen joulua', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Aamupelit ennen joulua', 'Pelimuoto', 'Kaksinpeli'),
+
+        ('[TESTI] Pikkujoulupeli', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Pikkujoulupeli', 'Pelimuoto', 'Nelinpeli'),
+
+        ('[TESTI] Tiistain treenit', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Tiistain treenit', 'Pelimuoto', 'Harjoitukset'),
+
+        ('[TESTI] Tapaninpäivän peli', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Tapaninpäivän peli', 'Pelimuoto', 'Kaksinpeli'),
+
+        ('[TESTI] Vuoden viimeinen peli', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Vuoden viimeinen peli', 'Pelimuoto', 'Nelinpeli'),
+
+        ('[TESTI] Uudenvuodenpäivän ilmapeli', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Uudenvuodenpäivän ilmapeli', 'Pelimuoto', 'Kaksinpeli'),
+
+        ('[TESTI] Tammikuun aloitus', 'Taitotaso', 'Aloittelija'),
+        ('[TESTI] Tammikuun aloitus', 'Pelimuoto', 'Harjoitukset'),
+
+        ('[TESTI] Keskitason nelinpeli', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Keskitason nelinpeli', 'Pelimuoto', 'Nelinpeli'),
+
+        ('[TESTI] Aloittelijoiden kurssiviikko', 'Taitotaso', 'Aloittelija'),
+        ('[TESTI] Aloittelijoiden kurssiviikko', 'Pelimuoto', 'Harjoitukset'),
+
+        ('[TESTI] Edistyneiden kaksinpelit', 'Taitotaso', 'Edistynyt'),
+        ('[TESTI] Edistyneiden kaksinpelit', 'Pelimuoto', 'Kaksinpeli'),
+
+        ('[TESTI] Perjantain pelailu', 'Taitotaso', 'Keskitaso'),
+        ('[TESTI] Perjantain pelailu', 'Pelimuoto', 'Nelinpeli')
+)
+INSERT OR IGNORE INTO event_classes (event_id, title, value)
+SELECT e.id, tc.title, tc.value
+FROM test_classes tc
+JOIN events e ON e.title = tc.event_title
+JOIN classes c ON c.title = tc.title AND c.value = tc.value;

@@ -1,3 +1,4 @@
+"""Käyttäjien tietokantakyselyt sekä tunnuksen ja salasanan tarkistukset."""
 import re
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -10,10 +11,12 @@ PASSWORD_MIN, PASSWORD_MAX = 8, 100
 
 
 def get_roles():
+    """Palauttaa kaikki pelitasot."""
     return db.query("SELECT id, status FROM roles ORDER BY id")
 
 
 def get_user(user_id):
+    """Palauttaa käyttäjän id:n perusteella tai None."""
     sql = """
         SELECT u.id, u.username, u.role, r.status AS role_name
         FROM users u
@@ -25,6 +28,7 @@ def get_user(user_id):
 
 
 def get_user_by_username(username):
+    """Palauttaa käyttäjän tunnuksen perusteella tai None."""
     sql = """
         SELECT u.id, u.username, u.role, r.status AS role_name
         FROM users u
@@ -36,6 +40,7 @@ def get_user_by_username(username):
 
 
 def create_user(username, password, role):
+    """Luo käyttäjän ja tallentaa salasanasta vain tiivisteen."""
     db.execute(
         "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
         [username, generate_password_hash(password), role]
@@ -43,6 +48,7 @@ def create_user(username, password, role):
 
 
 def check_login(username, password):
+    """Palauttaa käyttäjän, jos tunnus ja salasana täsmäävät."""
     if len(username) > USERNAME_MAX or len(password) > PASSWORD_MAX:
         return None
 
@@ -56,10 +62,12 @@ def check_login(username, password):
 
 
 def update_role(user_id, role):
+    """Päivittää käyttäjän pelitason."""
     db.execute("UPDATE users SET role = ? WHERE id = ?", [role, user_id])
 
 
 def validate_role(form, roles):
+    """Tarkistaa, että valittu pelitaso on olemassa."""
     role = to_int(form.get("role"))
     if role not in {r["id"] for r in roles}:
         return None, ["Valitse pelitaso."]
@@ -67,6 +75,7 @@ def validate_role(form, roles):
 
 
 def validate_registration(form, roles):
+    """Tarkistaa rekisteröitymislomakkeen ja palauttaa arvot sekä virheet."""
     errors = []
     username = form.get("username", "").strip()
     password1 = form.get("password1", "")

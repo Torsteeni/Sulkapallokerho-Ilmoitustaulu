@@ -1,42 +1,49 @@
-torso@TorsOmen:~/ohjelmat/sovellus$ pylint *.py
-************* Module SQl_searches
-SQl_searches.py:24:12: C0303: Trailing whitespace (trailing-whitespace)
-SQl_searches.py:217:0: C0304: Final newline missing (missing-final-newline)
-SQl_searches.py:1:0: C0114: Missing module docstring (missing-module-docstring)
-SQl_searches.py:1:0: C0103: Module name "SQl_searches" doesn't conform to snake_case naming style (invalid-name)
-SQl_searches.py:26:0: C0116: Missing function or method docstring (missing-function-docstring)
-SQl_searches.py:31:0: C0116: Missing function or method docstring (missing-function-docstring)
-SQl_searches.py:55:0: C0116: Missing function or method docstring (missing-function-docstring)
-SQl_searches.py:62:0: C0116: Missing function or method docstring (missing-function-docstring)
-SQl_searches.py:69:0: C0116: Missing function or method docstring (missing-function-docstring)
-SQl_searches.py:75:0: C0116: Missing function or method docstring (missing-function-docstring)
-SQl_searches.py:98:0: C0116: Missing function or method docstring (missing-function-docstring)
-SQl_searches.py:98:0: R0913: Too many arguments (7/5) (too-many-arguments)
-SQl_searches.py:98:0: R0917: Too many positional arguments (7/5) (too-many-positional-arguments)
-SQl_searches.py:147:0: C0116: Missing function or method docstring (missing-function-docstring)
-SQl_searches.py:147:0: R0913: Too many arguments (7/5) (too-many-arguments)
-SQl_searches.py:147:0: R0917: Too many positional arguments (7/5) (too-many-positional-arguments)
-************* Module app
-app.py:127:17: C0303: Trailing whitespace (trailing-whitespace)
-app.py:175:50: C0303: Trailing whitespace (trailing-whitespace)
-app.py:297:0: C0304: Final newline missing (missing-final-newline)
-app.py:56:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:7:0: C0411: standard import "functools.wraps" should be placed before third party imports "flask.Flask", "flask.redirect" (wrong-import-order)
-app.py:8:0: C0411: standard import "hmac.compare_digest" should be placed before third party imports "flask.Flask", "flask.redirect" (wrong-import-order)
-************* Module config
-config.py:1:0: C0304: Final newline missing (missing-final-newline)
-config.py:1:0: C0114: Missing module docstring (missing-module-docstring)
-config.py:1:0: C0103: Constant name "secret_key" doesn't conform to UPPER_CASE naming style (invalid-name)
-************* Module db
-db.py:1:0: C0114: Missing module docstring (missing-module-docstring)
-db.py:4:0: C0116: Missing function or method docstring (missing-function-docstring)
-db.py:10:0: C0116: Missing function or method docstring (missing-function-docstring)
-db.py:10:0: W0102: Dangerous default value [] as argument (dangerous-default-value)
-db.py:20:0: C0116: Missing function or method docstring (missing-function-docstring)
-db.py:23:0: C0116: Missing function or method docstring (missing-function-docstring)
-db.py:23:0: W0102: Dangerous default value [] as argument (dangerous-default-value)
-************* Module validation
-validation.py:34:0: C0116: Missing function or method docstring (missing-function-docstring)
+# Pylint-raportti
 
------------------------------------
-Your code has been rated at 8.99/10 (29.11.2026)
+Pylint antaa seuraavan raportin sovelluksesta:
+
+```
+************* Module test_app
+test_app.py:1:0: C0302: Too many lines in module (1050/1000) (too-many-lines)
+test_app.py:111:14: R1732: Consider using 'with' for resource-allocating operations (consider-using-with)
+
+------------------------------------------------------------------
+Your code has been rated at 9.98/10 (previous run: 9.98/10, +0.00)
+```
+
+Käydään seuraavaksi läpi raportin sisältö ja perustellaan, miksi
+kyseisiä asioita ei ole korjattu sovelluksessa.
+
+## Tiedoston avaaminen ilman with-lohkoa
+
+Raportissa on seuraava ilmoitus:
+
+```
+test_app.py:<rivi>:14: R1732: Consider using 'with' for resource-allocating operations (consider-using-with)
+```
+
+Ilmoitus koskee testien `setUp`-metodia, jossa luodaan väliaikainen
+hakemisto seuraavasti:
+
+```python
+tmp = tempfile.TemporaryDirectory()
+self.addCleanup(tmp.cleanup)
+```
+
+Pylint suosittelee `with`-lohkoa, jotta resurssi suljetaan varmasti.
+Tässä tapauksessa hakemiston pitää kuitenkin säilyä koko testin ajan,
+eikä `with`-lohko sovi `setUp`-metodiin, koska se sulkisi hakemiston
+metodin päättyessä. Siivous on hoidettu `addCleanup`-kutsulla, joka
+suoritetaan jokaisen testin jälkeen myös silloin, kun testi epäonnistuu.
+Siksi resurssi ei jää vuotamaan.
+
+## Vakion nimi
+
+*(Kirjoita tämä osio vain, jos ilmoitus näkyy lopullisessa tulosteessa.)*
+
+```
+config.py:5:0: C0103: Constant name "secret_key" doesn't conform to UPPER_CASE naming style (invalid-name)
+```
+
+<perustelu: miksi nimi on pienillä kirjaimilla, tai korjaa nimi muotoon
+SECRET_KEY ja päivitä käyttö `app.secret_key = config.SECRET_KEY`>
